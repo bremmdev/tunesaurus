@@ -77,6 +77,6 @@ Settings are stored in `%LocalAppData%\Tunesaurus\settings.json`. Delete the fil
 
 ## Docs
 
-The full design decisions are in [SPEC.md](SPEC.md). The icon concepts we explored, and why we chose the Peg-back rex, are in [docs/design/icon-concepts](docs/design/icon-concepts/README.md).
+The full design decisions are in [SPEC.md](SPEC.md). Architecture decisions are recorded in [docs/decisions](docs/decisions/), starting with [why the mobile app is a Blazor WebAssembly PWA](docs/decisions/0001-mobile-app-blazor-wasm-pwa.md). The icon concepts we explored, and why we chose the Peg-back rex, are in [docs/design/icon-concepts](docs/design/icon-concepts/README.md).
 
 To rebuild the icon after editing `Tunesaurus/Assets/tunesaurus.svg`, run `python docs/design/build-icon.py` (needs Edge and Pillow).

@@ -1,23 +1,33 @@
 # Tunesaurus — Spec
 
-A small Windows desktop guitar tuner. Pick a tuning, pluck a string, see how far to tune up or down.
+A small guitar tuner. Pick a tuning, pluck a string, see how far to tune up or down.
+Two apps share one engine: a **Windows desktop app** (WinUI 3, Fluent look) and a **mobile web app** (PWA for iPhone and Android phones).
 Guiding principle: **simple UI, simple logic** — add complexity only when the functionality needs it.
 
 ## Platform & stack
 
-- C# / **.NET 11**, UI built with **Microsoft.UI.Reactor** (experimental, C#-only declarative layer over WinUI 3).
-- **Unpackaged** WinUI 3 app (plain exe, no MSIX / Store).
-- Microphone capture: **NAudio** `WasapiCapture` (shared mode).
+Shared by both apps:
+
+- C# / **.NET 11**.
 - Pitch detection: hand-written **YIN**.
-- Reference tone: hand-written **Karplus-Strong** plucked-string synthesis, played with NAudio `WasapiOut`.
+- Reference tone: hand-written **Karplus-Strong** plucked-string synthesis.
+
+Windows app (`Tunesaurus`):
+
+- UI built with **Microsoft.UI.Reactor** (experimental, C#-only declarative layer over WinUI 3).
+- **Unpackaged** WinUI 3 app (plain exe, no MSIX / Store).
+- Microphone capture: **NAudio** `WasapiCapture` (shared mode). Reference tone played with NAudio `WasapiOut`.
+
+Mobile app (`Tunesaurus.Web`): **Blazor WebAssembly** PWA. See [Mobile app](#mobile-app-tunesaurusweb) below, and [ADR 0001](docs/decisions/0001-mobile-app-blazor-wasm-pwa.md) for why.
 
 ### Projects
 
 | Project | Contents |
 |---|---|
-| `Tunesaurus.Core` | Plain .NET 11. Tunings, notes, YIN pitch detector, note/cents/closest-string math, reading smoothing. No UI, no audio. |
-| `Tunesaurus` | Reactor app, NAudio capture, settings persistence. |
-| `Tunesaurus.Tests` | xUnit tests against Core (synthesized tones, note/cents math). No UI tests. |
+| `Tunesaurus.Core` | Plain .NET 11. Tunings, notes, YIN pitch detector, note/cents/closest-string math, reading smoothing. No UI, no audio. The single source of tuner logic for both apps. |
+| `Tunesaurus` | Windows app: Reactor UI, NAudio capture, settings persistence. |
+| `Tunesaurus.Web` | Mobile app: Blazor WebAssembly PWA. Razor UI, a small JS audio layer (mic capture, playback), settings in `localStorage`. References `Tunesaurus.Core`. |
+| `Tunesaurus.Tests` | xUnit tests against Core (synthesized tones, note/cents math). No UI tests. Because both apps run the same Core, these tests cover the tuning logic of both. |
 
 ## Instruments & tunings
 
@@ -38,6 +48,8 @@ Guiding principle: **simple UI, simple logic** — add complexity only when the 
 
 ## Detection
 
+Identical in both apps, since both run `Tunesaurus.Core`.
+
 - Frequency range **45–1000 Hz** (covers Drop A's A1 ≈ 55 Hz).
 - Analysis window **4096 samples** (~85 ms at 48 kHz), new reading roughly every **50 ms**.
 - Sensitivity is automatic (no slider): very low level gate + YIN confidence threshold. A small input level bar shows the mic is hearing the user.
@@ -50,7 +62,7 @@ Guiding principle: **simple UI, simple logic** — add complexity only when the 
 - **All strings in tune:** when the last string gets its ✓, the app strums all open strings of the tuning (low → high, 40 ms apart) and the Tunesaurus rex (the app icon's character) stomps up into the center with a teal "RAWR! All strings in tune" speech bubble (~3 s animation). Detection pauses during the strum. The dino stays until the next pluck; it can trigger again after a tuning change. Chosen from four prototyped variants (branch `prototype/all-tuned-effects`).
 - Beyond ±50¢ the needle pins to the edge; the text shows the real cents value (e.g. `D  −230¢  Tune up ↑`).
 
-## UI
+## UI (Windows app)
 
 - Fixed **720 × 405** (16:9) window, not resizable, no maximize. Slate background extends into the title bar. Rounded elements (~8 px radius).
 - **Branding:** the title bar shows the rex next to a bold Rubik "Tunesaurus" wordmark (custom, since the built-in title text can't be restyled; the window title stays "Tunesaurus" for the taskbar), and a large rex at 5% opacity sits on the left of the window as a backdrop (behind all content, not clickable, hidden from screen readers).
@@ -97,10 +109,64 @@ Guiding principle: **simple UI, simple logic** — add complexity only when the 
 
 - **Teal** is chrome only: title, active/locked strings, level bar, focus.
 - Needle + hint: **amber** when out of tune, **green** when in tune. No other colors.
+- The mobile app uses the same palette.
+
+## Mobile app (`Tunesaurus.Web`)
+
+A **Blazor WebAssembly PWA** for **phones only** (iPhone and Android). Same features and behavior as the Windows app, laid out for a portrait touch screen. Users open a URL and add it to their home screen; no App Store or Google Play, and updates go live on deploy. Decision and trade-offs: [ADR 0001](docs/decisions/0001-mobile-app-blazor-wasm-pwa.md).
+
+### How it works
+
+- **Core runs unchanged** in the browser. `TunerEngine`, `YinPitchDetector`, `Tunings` and `PluckSynth` are the same code the Windows app uses.
+- **Mic capture (JS):** `getUserMedia` with `echoCancellation`, `noiseSuppression` and `autoGainControl` all **off** (the browser defaults would hurt detection, especially for an unplugged electric guitar). An **AudioWorklet** downmixes to mono and posts sample blocks to the main thread, which hands them to .NET through JS interop.
+- **Sample rate:** whatever the phone's `AudioContext` runs at (usually 44.1 or 48 kHz). `TunerEngine` already scales its window to the sample rate.
+- **Sliding window, ~20 readings/s and the pause while a reference note plays** currently live in the Windows app's `MicInput`. Move that logic into Core (e.g. a `SampleWindow` class with tests) before building the web app, so both apps share it.
+- **Reference tone and strum:** `PluckSynth.Render` / `RenderStrum` output is copied into a Web Audio `AudioBuffer` and played. Detection pauses exactly as on Windows.
+- **AOT required:** YIN over a 4096-sample window is ~3M multiply-adds per reading, 20 times a second. The default Blazor interpreter is likely too slow for that on a phone, so publish with `RunAOTCompilation` (needs the `wasm-tools` workload). Check on an older phone early, before building the UI.
+- **Offline:** the service worker caches the whole app, so it works without signal after the first visit.
+
+### Mobile UI
+
+- **Portrait, single screen** (no routes; iOS can re-ask mic permission on navigation in installed web apps). Same elements as the Windows app, stacked:
+
+```
+┌───────────────────────────┐
+│ rex Tunesaurus         ⚙  │  title row
+│ [ E Standard          ▾]  │  tuning picker
+│                    ▮▮▯    │  input level
+│                           │
+│            A              │  big target note
+│           −12¢            │
+│ |‒‒‒‒‒‒‒‒‒▼‒‒‒‒‒‒‒‒‒‒‒‒|  │  cents meter
+│         Tune up ↑         │
+│                           │
+│ [E✓][A][D][G][B][E]       │  string buttons
+└───────────────────────────┘
+```
+
+- **Tap to start:** phones only allow audio after a user gesture, so the first screen is a single "Tap to start tuning" button that creates the `AudioContext` and asks for the mic.
+- **String buttons:** same states, thickness cue and screen-reader numbering as Windows. At least **48 × 48 px** touch targets; 6 strings fit across a 360 px wide screen.
+- **⚙ sheet:** Theme (System / Light / Dark). The microphone picker only appears when the phone reports more than one input (e.g. a USB or headset mic).
+- **Screen stays on** while tuning (Screen Wake Lock API, where supported).
+- **No mic / access denied:** plain message, e.g. "Microphone blocked — allow it for this site in your browser settings".
+- Rubik font, rex artwork and palette are shared with the Windows app.
+
+### Phones only, not desktop
+
+- On Windows, the native app is the desktop app (Fluent UI). The PWA is **not offered on desktop**.
+- The `<link rel="manifest">` is added only on mobile devices (detected in JS), so desktop browsers never show "Install app".
+- In a desktop browser the page still works (handy for development) and shows a small note pointing to the Windows app.
+
+### Hosting & deployment
+
+- Static files only, hosted on **Azure Static Web Apps (Free plan)** with a custom domain and its free, auto-renewing HTTPS certificate (HTTPS is required for mic access).
+- A **GitHub Actions** workflow on push to `main`: install the .NET SDK and `wasm-tools` workload, `dotnet test`, publish `Tunesaurus.Web` (Release, AOT, trimmed), then deploy the publish output with `Azure/static-web-apps-deploy` and `skip_app_build: true`. We build ourselves rather than letting Static Web Apps' built-in build do it, so the .NET version and AOT toolchain are ours to choose.
+- Phones pick up the new version on their next launch; a small "New version — reload" banner appears if the app is open during an update.
 
 ## Persistence
 
-`%LocalAppData%\Tunesaurus\settings.json` — last tuning, microphone, theme.
+- Windows: `%LocalAppData%\Tunesaurus\settings.json` — last tuning, microphone, theme.
+- Mobile: `localStorage` — last tuning, microphone (if picked), theme.
 
 ## Out of scope (for now)
 
@@ -108,6 +174,8 @@ Guiding principle: **simple UI, simple logic** — add complexity only when the 
 - 7-string and bass (model supports it; detection range would need extending for bass).
 - Adjustable reference pitch.
 - Keyboard shortcuts beyond standard tab/focus navigation.
+- The PWA on desktop (see above), and App Store / Google Play releases of the mobile app.
+- Haptics, background listening.
 
 ## Later
 
