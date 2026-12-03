@@ -1,4 +1,6 @@
-# Tunesaurus 🦖
+# Tunesaurus
+
+<img src="Tunesaurus/Assets/tunesaurus-256.png" alt="Tunesaurus icon: a teal T-rex with tuning keys as back spikes" width="96">
 
 A small Windows guitar tuner. Pick a tuning, pluck a string, and see how far to tune up or down. It uses your laptop's built-in mic or any USB/standalone microphone, and it's sensitive enough for an unplugged electric guitar.
 
@@ -11,6 +13,7 @@ Built with C# / .NET 11 and [Microsoft.UI.Reactor](https://microsoft.github.io/m
 - **Lock a string**: click a string to measure only against it, which helps when a string is way out. Click again to unlock.
 - **Reference note**: clicking a string also plays its target note as a plucked-string sound.
 - **Cents meter** with a "Tune up ↑" / "Tune down ↓" hint. It turns green within ±5 cents, and a string gets a ✓ once it stays in tune.
+- **All tuned? RAWR!** When every string is ticked, the app strums the open strings and the Tunesaurus rex stomps in to celebrate.
 - **Light / dark theme**: follows Windows, or can be overridden in ⚙ settings.
 - Remembers your tuning, microphone and theme.
 
@@ -53,6 +56,8 @@ dotnet publish Tunesaurus -c Release -r win-x64 --self-contained -p:WindowsAppSD
 3. The pitch is compared with the closest string, or the locked one, in cents. The last 5 readings are median-smoothed so the needle doesn't jitter. When you stop playing, the reading holds for 1.5 s and then the view returns to idle.
 4. The UI re-renders from the resulting immutable `TunerState`.
 
+The celebration lives in `DinoCelebration.cs`. The strum is `PluckSynth.RenderStrum`, and the trigger is `TunerState.AllDone`.
+
 `PluckSynth` uses Karplus-Strong synthesis, with an all-pass filter so the pitch is exact. Detection pauses while a reference note plays, so the tuner never tunes its own sound.
 
 ## Settings
@@ -61,4 +66,6 @@ Settings are stored in `%LocalAppData%\Tunesaurus\settings.json`. Delete the fil
 
 ## Docs
 
-The full design decisions are in [SPEC.md](SPEC.md).
+The full design decisions are in [SPEC.md](SPEC.md). The icon concepts we explored, and why we chose the Peg-back rex, are in [docs/design/icon-concepts](docs/design/icon-concepts/README.md).
+
+To rebuild the icon after editing `Tunesaurus/Assets/tunesaurus.svg`, run `python docs/design/build-icon.py` (needs Edge and Pillow).

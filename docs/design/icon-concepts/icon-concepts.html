@@ -1,0 +1,236 @@
+<!doctype html>
+<!--
+  REFERENCE — icon concept exploration. Question: "Which original dinosaur should become the Tunesaurus icon?"
+  Decision: B · Peg-back rex (see README.md next to this file). Kept so the alternatives aren't lost.
+  Four concepts, each drawn as inline SVG and previewed at real Windows icon sizes and in the
+  RAWR! celebration. Switch the focused concept with ?variant=A|B|C|D, the bottom bar, or ←/→.
+  Double-click to open in a browser. Not part of the app build.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tunesaurus icon concepts — reference</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font-family: var(--font-sans, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif);
+         color: var(--foreground, #e2e8f0); background: var(--background, #0b1020); padding-bottom: 72px; }
+  .wrap { display: grid; gap: 20px; }
+  h2 { margin: 0 0 4px; font-size: 17px; }
+  .sub { margin: 0; color: var(--muted-foreground, #94a3b8); font-size: 13px; line-height: 1.45; }
+  .focus { display: grid; grid-template-columns: 200px 1fr; gap: 20px; align-items: center; }
+  .focus svg { width: 200px; height: 200px; display: block; }
+  .ladder { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; padding: 16px; border-radius: 10px; }
+  .ladder.dark { background: #1c1f26; }
+  .ladder.light { background: #eef1f5; }
+  .ladder figure { margin: 0; display: grid; justify-items: center; gap: 6px; }
+  .ladder figcaption { font: 11px var(--font-mono, Consolas, monospace); color: #8b93a3; }
+  .rows { display: grid; gap: 10px; }
+  .taskbar { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 16px; border-radius: 10px; }
+  .taskbar.dark { background: #202020; } .taskbar.light { background: #f3f3f3; }
+  .taskbar .slot { width: 40px; height: 40px; border-radius: 6px; display: grid; place-items: center; }
+  .taskbar .slot.on { background: rgba(127,127,127,.18); }
+  .taskbar .ghost { width: 24px; height: 24px; border-radius: 6px; background: rgba(127,127,127,.35); }
+  .celebrate { display: flex; align-items: center; justify-content: center; gap: 20px; padding: 24px 16px;
+               border-radius: 10px; background: #0F172A; }
+  .bubble { background: #5EEAD4; color: #0F172A; border-radius: 16px; padding: 12px 18px; }
+  .bubble b { display: block; font-size: 26px; }
+  .bubble span { font-size: 14px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .card { border: 1px solid var(--border, #263042); border-radius: 10px; padding: 16px 12px 12px; display: grid;
+          justify-items: center; gap: 8px; cursor: pointer; background: transparent; color: inherit; font: inherit; }
+  .card[aria-current="true"] { border-color: var(--accent, #5EEAD4); box-shadow: 0 0 0 1px var(--accent, #5EEAD4); }
+  .card, .wrap > * { min-width: 0; }
+  .card .row { display: flex; gap: 8px; align-items: center; }
+  .card b { font-size: 13px; }
+  .label { font-size: 12px; color: var(--muted-foreground, #94a3b8); margin: 0 0 6px; }
+  .bar { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px;
+         background: #111; color: #fff; border-radius: 999px; padding: 4px 8px; box-shadow: 0 4px 16px rgba(0,0,0,.4);
+         font-size: 13px; z-index: 10; }
+  .bar button { background: none; border: 0; color: #fff; font: inherit; padding: 6px 10px; border-radius: 999px; cursor: pointer; }
+  .bar button:hover { background: rgba(255,255,255,.15); }
+  .bar .name { min-width: 170px; text-align: center; font-weight: 600; }
+  @media (max-width: 560px) { .focus { grid-template-columns: 1fr; } .grid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="focus">
+    <div id="hero"></div>
+    <div>
+      <h2 id="title"></h2>
+      <p class="sub" id="pitch"></p>
+    </div>
+  </section>
+
+  <section>
+    <p class="label">Real icon sizes (px) on dark and light surfaces</p>
+    <div class="rows">
+      <div class="ladder dark" id="ladderDark"></div>
+      <div class="ladder light" id="ladderLight"></div>
+    </div>
+  </section>
+
+  <section>
+    <p class="label">Taskbar (24 px icon), dark and light. The middle slot is Tunesaurus.</p>
+    <div class="rows">
+      <div class="taskbar dark" id="taskDark"></div>
+      <div class="taskbar light" id="taskLight"></div>
+    </div>
+  </section>
+
+  <section>
+    <p class="label">In the app's "all strings in tune" moment, replacing the 🦖 emoji</p>
+    <div class="celebrate" id="celebrate"></div>
+  </section>
+
+  <section>
+    <p class="label">All concepts: dark tile and light-theme tile. Click one to focus it.</p>
+    <div class="grid" id="grid"></div>
+  </section>
+</div>
+
+<nav class="bar" aria-label="Prototype variant switcher">
+  <button id="prev" aria-label="Previous concept">◀</button>
+  <span class="name" id="barName"></span>
+  <button id="next" aria-label="Next concept">▶</button>
+</nav>
+
+<script>
+// Tailwind palette, matching the app.
+const DARK  = { bg: "#0F172A", dino: "#5EEAD4", deep: "#0F766E", peg: "#F1F5F9", ok: "#4ADE80", eye: "#0F172A" };
+const LIGHT = { bg: "#F8FAFC", dino: "#0F766E", deep: "#5EEAD4", peg: "#0F172A", ok: "#16A34A", eye: "#F8FAFC" };
+
+const tile = c => `<rect x="8" y="8" width="240" height="240" rx="56" fill="${c.bg}"/>`;
+
+const CONCEPTS = {
+  A: {
+    name: "Headstock-saurus",
+    pitch: "A long-necked sauropod whose head is a guitar headstock, with six tuning pegs. Reads as \"dinosaur\" and \"guitar\" at once, and the tall neck gives a recognisable silhouette.",
+    draw: c => `
+      <path d="M60 166 Q34 170 20 204 Q44 190 74 186 Z" fill="${c.dino}"/>
+      <path d="M146 168 Q178 140 180 84" stroke="${c.dino}" stroke-width="26" stroke-linecap="round" fill="none"/>
+      <ellipse cx="116" cy="170" rx="62" ry="38" fill="${c.dino}"/>
+      <rect x="76" y="186" width="18" height="34" rx="7" fill="${c.dino}"/><rect x="104" y="190" width="18" height="30" rx="7" fill="${c.dino}"/>
+      <rect x="132" y="190" width="18" height="30" rx="7" fill="${c.dino}"/><rect x="158" y="186" width="18" height="34" rx="7" fill="${c.dino}"/>
+      <path d="M168 96 L160 42 Q158 30 170 28 L198 26 Q210 26 208 38 L194 96 Z" fill="${c.dino}"/>
+      <circle cx="152" cy="48" r="8" fill="${c.peg}"/><circle cx="150" cy="66" r="8" fill="${c.peg}"/><circle cx="153" cy="84" r="8" fill="${c.peg}"/>
+      <circle cx="214" cy="44" r="8" fill="${c.peg}"/><circle cx="210" cy="62" r="8" fill="${c.peg}"/><circle cx="205" cy="80" r="8" fill="${c.peg}"/>
+      <circle cx="186" cy="46" r="7" fill="${c.eye}"/>`,
+  },
+  B: {
+    name: "Peg-back rex",
+    pitch: "A chunky, friendly T-rex whose back spikes are tuning keys. Closest in spirit to the 🦖 you liked, but clearly our own character, so it can also replace the emoji in the celebration.",
+    draw: c => `
+      <path d="M76 140 Q34 150 18 196 Q52 180 86 176 Z" fill="${c.dino}"/>
+      <g fill="${c.peg}">
+        <circle cx="68" cy="118" r="10"/><rect x="70" y="117" width="16" height="7" transform="rotate(35 70 117)"/>
+        <circle cx="88" cy="96" r="10"/><rect x="90" y="98" width="16" height="7" transform="rotate(52 90 98)"/>
+        <circle cx="114" cy="82" r="10"/><rect x="111" y="86" width="7" height="16"/>
+      </g>
+      <ellipse cx="120" cy="150" rx="56" ry="48" fill="${c.dino}"/>
+      <rect x="122" y="84" width="52" height="64" rx="10" fill="${c.dino}"/>
+      <rect x="128" y="48" width="92" height="62" rx="24" fill="${c.dino}"/>
+      <rect x="100" y="182" width="24" height="42" rx="9" fill="${c.dino}"/><rect x="134" y="182" width="24" height="42" rx="9" fill="${c.dino}"/>
+      <path d="M164 140 L182 150" stroke="${c.dino}" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="186" cy="72" r="8" fill="${c.eye}"/>
+      <path d="M168 96 L214 96" stroke="${c.eye}" stroke-width="5" stroke-linecap="round"/>`,
+  },
+  C: {
+    name: "Plectrum rex",
+    pitch: "A T-rex head cut out of a guitar pick. The pick outline stays crisp down to 16 px, where a full-body dinosaur turns into a blob. More of a logo mark than a character.",
+    draw: c => `
+      <path d="M128 232 C 98 204 36 146 36 98 C 36 52 78 28 128 28 C 178 28 220 52 220 98 C 220 146 158 204 128 232 Z" fill="${c.dino}"/>
+      <path d="M90 184 L90 112 Q90 72 128 66 Q150 62 172 70 Q196 78 196 98 L196 108 Q196 114 188 114 L152 116
+               L184 124 Q188 126 186 132 Q182 146 160 148 L130 150 L130 184 Z" fill="${c.bg}"/>
+      <path d="M160 115 l6 9 l6 -9 Z M174 114 l6 9 l6 -9 Z" fill="${c.dino}"/>
+      <path d="M164 125 l5 -8 l5 8 Z" fill="${c.dino}"/>
+      <circle cx="150" cy="88" r="9" fill="${c.dino}"/>
+      <circle cx="188" cy="88" r="3.5" fill="${c.dino}"/>`,
+  },
+  D: {
+    name: "Meter-saurus",
+    pitch: "A stegosaurus whose back plates form a tuner gauge. The tall green plate in the middle is the \"in tune\" mark, so the dinosaur is the tuner. The most on-topic idea, but busiest at small sizes.",
+    draw: c => {
+      const plates = [];
+      const n = 7;
+      for (let i = 0; i < n; i++) {
+        const a = Math.PI * (1 - (i + 0.5) / n);
+        const cx = 128 + Math.cos(a) * 72, cy = 166 - Math.sin(a) * 58;
+        const deg = 90 - a * 180 / Math.PI;
+        const mid = i === 3;
+        plates.push(`<path d="M0 -${mid ? 42 : 30} L${mid ? 12 : 11} 0 L0 8 L-${mid ? 12 : 11} 0 Z"
+          transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${deg.toFixed(1)})" fill="${mid ? c.ok : c.deep}"/>`);
+      }
+      return `${plates.join("")}
+        <path d="M58 172 Q30 176 18 196 Q44 192 70 190 Z" fill="${c.dino}"/>
+        <ellipse cx="128" cy="172" rx="76" ry="36" fill="${c.dino}"/>
+        <path d="M190 166 Q206 150 222 160 Q236 170 226 182 Q212 190 196 186 Z" fill="${c.dino}"/>
+        <circle cx="218" cy="168" r="5" fill="${c.eye}"/>
+        <rect x="80" y="192" width="20" height="30" rx="8" fill="${c.dino}"/><rect x="108" y="196" width="20" height="26" rx="8" fill="${c.dino}"/>
+        <rect x="138" y="196" width="20" height="26" rx="8" fill="${c.dino}"/><rect x="166" y="192" width="20" height="30" rx="8" fill="${c.dino}"/>`;
+    },
+  },
+};
+
+const KEYS = Object.keys(CONCEPTS);
+const svg = (key, colors, size, withTile = true) =>
+  `<svg viewBox="0 0 256 256" width="${size}" height="${size}" role="img" aria-label="${CONCEPTS[key].name}">` +
+  `${withTile ? tile(colors) : ""}${CONCEPTS[key].draw(colors)}</svg>`;
+
+function render(key) {
+  const c = CONCEPTS[key];
+  hero.innerHTML = svg(key, DARK, 200);
+  title.textContent = `${key} · ${c.name}`;
+  pitch.textContent = c.pitch;
+  barName.textContent = `${key} · ${c.name}`;
+
+  const sizes = [256, 64, 48, 32, 24, 16];
+  const ladder = colors => sizes.map(s =>
+    `<figure>${svg(key, colors, Math.min(s, 128))}<figcaption>${s}${s > 128 ? " (shown 128)" : ""}</figcaption></figure>`).join("");
+  ladderDark.innerHTML = ladder(DARK);
+  ladderLight.innerHTML = ladder(LIGHT);
+
+  const task = colors => [0, 1, "me", 2, 3].map(x =>
+    x === "me" ? `<div class="slot on">${svg(key, colors, 24)}</div>` : `<div class="slot"><div class="ghost"></div></div>`).join("");
+  taskDark.innerHTML = task(DARK);
+  taskLight.innerHTML = task(LIGHT);
+
+  celebrate.innerHTML = `${svg(key, DARK, 112, false)}<div class="bubble"><b>RAWR!</b><span>All strings in tune</span></div>`;
+
+  grid.innerHTML = KEYS.map(k => `
+    <button class="card" data-key="${k}" aria-current="${k === key}">
+      <div class="row">${svg(k, DARK, 96)}</div>
+      <div class="row">${svg(k, LIGHT, 40)}${svg(k, DARK, 24)}${svg(k, DARK, 16)}</div>
+      <b>${k} · ${CONCEPTS[k].name}</b>
+    </button>`).join("");
+  grid.querySelectorAll(".card").forEach(b => b.onclick = () => go(b.dataset.key));
+}
+
+function go(key) {
+  try {
+    const url = new URL(location.href);
+    url.searchParams.set("variant", key);
+    history.replaceState(null, "", url);
+  } catch { /* sandboxed frame: URL sync is best-effort */ }
+  current = key;
+  render(key);
+}
+
+let current = (() => {
+  try { const v = new URLSearchParams(location.search).get("variant"); if (KEYS.includes(v)) return v; } catch {}
+  return "A";
+})();
+
+const step = d => go(KEYS[(KEYS.indexOf(current) + d + KEYS.length) % KEYS.length]);
+prev.onclick = () => step(-1);
+next.onclick = () => step(1);
+addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea, [contenteditable]")) return;
+  if (e.key === "ArrowLeft") step(-1);
+  if (e.key === "ArrowRight") step(1);
+});
+
+render(current);
+</script>
+</body>
+</html>

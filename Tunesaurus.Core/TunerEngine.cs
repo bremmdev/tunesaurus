@@ -12,7 +12,11 @@ public sealed record TunerState(
     double Level,
     TunerReading? Reading,
     int? LockedString,
-    IReadOnlyList<bool> Done);
+    IReadOnlyList<bool> Done)
+{
+    /// <summary>Every string of the tuning has earned its ✓.</summary>
+    public bool AllDone => Done.Count > 0 && Done.All(d => d);
+}
 
 /// <summary>
 /// Turns audio buffers into tuner state: gate → YIN → pick string → smooth → hold → done ticks.

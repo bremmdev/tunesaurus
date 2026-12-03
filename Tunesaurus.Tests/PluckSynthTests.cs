@@ -32,6 +32,20 @@ public class PluckSynthTests
         Assert.Equal(0f, tone[^1]);
     }
 
+    [Fact]
+    public void Strum_starts_with_the_low_string_and_does_not_clip()
+    {
+        var strings = Tuning.ByName("E Standard").Strings.Select(s => s.Frequency).ToArray();
+        var strum = PluckSynth.RenderStrum(strings, Signals.SampleRate);
+
+        Assert.Equal(2 * Signals.SampleRate, strum.Length);
+        Assert.True(strum.Max(Math.Abs) <= 0.6f + 1e-6f);
+
+        // Before the second string comes in (40 ms), only the low E is sounding.
+        double first = new YinPitchDetector(Signals.SampleRate, minFrequency: 70).Detect(strum.AsSpan(0, 1900))!.Value;
+        Assert.InRange(TunerEngine.Cents(first, strings[0]), -5, 5);
+    }
+
     private static double Rms(ReadOnlySpan<float> s)
     {
         double sum = 0;

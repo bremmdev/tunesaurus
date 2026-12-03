@@ -5,14 +5,20 @@ using Tunesaurus.Core;
 
 namespace Tunesaurus;
 
-/// <summary>Plays a plucked reference note on the default output device. A new note cuts off the previous one.</summary>
+/// <summary>Plays plucked reference notes on the default output device. A new sound cuts off the previous one.</summary>
 public sealed class ReferenceTone : IDisposable
 {
     public static readonly TimeSpan Duration = TimeSpan.FromSeconds(PluckSynth.DefaultSeconds);
 
     private WasapiOut? _output;
 
-    public void Play(double frequency)
+    public void Play(double frequency) => PlayRendered(sampleRate => PluckSynth.Render(frequency, sampleRate));
+
+    /// <summary>Strums all notes low → high, like brushing across the open strings.</summary>
+    public void PlayStrum(IReadOnlyList<double> frequencies) =>
+        PlayRendered(sampleRate => PluckSynth.RenderStrum(frequencies, sampleRate));
+
+    private void PlayRendered(Func<int, float[]> render)
     {
         Stop();
         try
@@ -21,7 +27,7 @@ public sealed class ReferenceTone : IDisposable
             var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
             var mix = device.AudioClient.MixFormat; // render at the device rate: no resampling needed
 
-            var samples = PluckSynth.Render(frequency, mix.SampleRate);
+            var samples = render(mix.SampleRate);
             var output = new WasapiOut(device, AudioClientShareMode.Shared, useEventSync: true, latency: 50);
             output.Init(new SampleToWaveProvider(new MonoBuffer(samples, mix.SampleRate, mix.Channels)));
             output.PlaybackStopped += (_, _) => output.Dispose();

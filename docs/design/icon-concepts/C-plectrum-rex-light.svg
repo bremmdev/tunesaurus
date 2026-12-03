@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>Plectrum rex (light)</title><rect x="8" y="8" width="240" height="240" rx="56" fill="#F8FAFC"/>
+  <path d="M128 232 C 98 204 36 146 36 98 C 36 52 78 28 128 28 C 178 28 220 52 220 98 C 220 146 158 204 128 232 Z" fill="#0F766E"/>
+  <path d="M90 184 L90 112 Q90 72 128 66 Q150 62 172 70 Q196 78 196 98 L196 108 Q196 114 188 114 L152 116 L184 124 Q188 126 186 132 Q182 146 160 148 L130 150 L130 184 Z" fill="#F8FAFC"/>
+  <path d="M160 115 l6 9 l6 -9 Z M174 114 l6 9 l6 -9 Z" fill="#0F766E"/>
+  <path d="M164 125 l5 -8 l5 8 Z" fill="#0F766E"/>
+  <circle cx="150" cy="88" r="9" fill="#0F766E"/>
+  <circle cx="188" cy="88" r="3.5" fill="#0F766E"/>
+</svg>

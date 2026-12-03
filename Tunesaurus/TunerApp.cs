@@ -22,6 +22,7 @@ public sealed class TunerApp : Component
         var (error, setError) = UseState<string?>(null);
         var (devices, setDevices) = UseState(UseMemo(MicInput.Devices));
         var systemScheme = UseColorScheme();
+        var (celebrationT, setCelebrationT) = UseState(-1.0);
 
         UseEffect(() =>
         {
@@ -43,6 +44,20 @@ public sealed class TunerApp : Component
             setTuner(mic.State);
             return mic.Stop;
         }, settings.MicId ?? "");
+
+        // All strings ticked → strum the open strings and let the dino celebrate.
+        // Listening pauses during the strum so the mic doesn't pick it up.
+        UseEffect(() =>
+        {
+            if (!tuner.AllDone)
+            {
+                setCelebrationT(-1);
+                return () => { };
+            }
+            mic.PauseFor(ReferenceTone.Duration + TimeSpan.FromMilliseconds(400));
+            tone.PlayStrum(tuner.Tuning.Strings.Select(s => s.Frequency).ToArray());
+            return DinoCelebration.Animate(setCelebrationT);
+        }, tuner.AllDone);
 
         void Update(AppSettings next)
         {
@@ -125,6 +140,10 @@ public sealed class TunerApp : Component
         var reading = tuner.Reading;
         string stateColor = reading is null ? p.Muted : reading.InTune ? p.InTune : p.OffTune;
 
+        // The dino stays after its animation until the next pluck. The AllDone check also drops
+        // a stray animation frame that lands after the celebration was cancelled.
+        bool celebrating = tuner.AllDone && celebrationT >= 0 && (celebrationT < DinoCelebration.Seconds || reading is null);
+
         Element center = error is not null
             ? TextBlock(error).FontSize(16).Foreground(p.Muted).HAlign(HorizontalAlignment.Center).VAlign(VerticalAlignment.Center)
             : VStack(4,
@@ -136,6 +155,9 @@ public sealed class TunerApp : Component
                     TextBlock(Hint(reading)).FontSize(18).SemiBold().Foreground(stateColor).HAlign(HorizontalAlignment.Center))
                 .HAlign(HorizontalAlignment.Center)
                 .VAlign(VerticalAlignment.Center);
+
+        if (celebrating && error is null)
+            center = DinoCelebration.Render(celebrationT, p, isDark);
 
         // --- Strings -------------------------------------------------------------------------
 

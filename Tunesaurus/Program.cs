@@ -9,4 +9,5 @@ ReactorApp.Run<TunerApp>(new WindowSpec
     ResizeMode = WindowResizeMode.CanMinimize,
     IsMaximizable = false,
     StartPosition = WindowStartPosition.CenterOnPrimary,
+    Icon = WindowIcon.FromPath(Path.Combine(AppContext.BaseDirectory, "Assets", "tunesaurus.ico")),
 });

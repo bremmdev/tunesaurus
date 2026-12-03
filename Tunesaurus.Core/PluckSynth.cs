@@ -44,6 +44,24 @@ public static class PluckSynth
         return output;
     }
 
+    /// <summary>All notes strummed low → high, <paramref name="gapMs"/> apart, ending together.</summary>
+    public static float[] RenderStrum(IReadOnlyList<double> frequencies, int sampleRate, int gapMs = 40, double seconds = DefaultSeconds)
+    {
+        int gap = sampleRate * gapMs / 1000;
+        var mix = new float[(int)(seconds * sampleRate)];
+        for (int n = 0; n < frequencies.Count; n++)
+        {
+            int start = n * gap;
+            var note = Render(frequencies[n], sampleRate, (double)(mix.Length - start) / sampleRate);
+            for (int i = 0; i < note.Length && start + i < mix.Length; i++) mix[start + i] += note[i];
+        }
+
+        float peak = mix.Max(Math.Abs);
+        if (peak > 0)
+            for (int i = 0; i < mix.Length; i++) mix[i] *= 0.6f / peak;
+        return mix;
+    }
+
     /// <summary>Soft noise burst, shaped as if picked about 1/7 of the way along the string.</summary>
     private static double[] Excitation(int length)
     {

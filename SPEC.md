@@ -47,6 +47,7 @@ Guiding principle: **simple UI, simple logic** — add complexity only when the 
 - **Hold:** when the signal stops, the last reading is held for 1.5 s, then the view returns to idle.
 - **In tune:** within **±5 cents**.
 - **Done ticks:** a string gets a ✓ after staying in tune for ~0.5 s. Ticks persist until the tuning is changed.
+- **All strings in tune:** when the last string gets its ✓, the app strums all open strings of the tuning (low → high, 40 ms apart) and the Tunesaurus rex (the app icon's character) stomps up into the center with a teal "RAWR! All strings in tune" speech bubble (~3 s animation). Detection pauses during the strum. The dino stays until the next pluck; it can trigger again after a tuning change. Chosen from four prototyped variants (branch `prototype/all-tuned-effects`).
 - Beyond ±50¢ the needle pins to the edge; the text shows the real cents value (e.g. `D  −230¢  Tune up ↑`).
 
 ## UI
@@ -107,4 +108,4 @@ Guiding principle: **simple UI, simple logic** — add complexity only when the 
 
 ## Later
 
-- **App icon:** create a custom (dinosaur-themed) icon later; the default icon is used for now.
+- ~~**App icon**~~: done. "Peg-back rex", an original T-rex whose back spikes are tuning keys, in teal-300 on a slate-900 tile. The same rex replaces the 🦖 emoji in the celebration. Master artwork: `Tunesaurus/Assets/tunesaurus.svg`; rebuild the `.ico` with `python docs/design/build-icon.py`. The rejected concepts are kept in `docs/design/icon-concepts/`.

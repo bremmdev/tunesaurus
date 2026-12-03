@@ -74,6 +74,21 @@ public class TunerEngineTests
     }
 
     [Fact]
+    public void All_done_once_every_string_is_ticked()
+    {
+        var strings = EStandard.Strings;
+        for (int i = 0; i < strings.Count; i++)
+        {
+            Assert.False(_engine.State.AllDone);
+            _engine.ToggleLock(i);
+            Play(strings[i].Frequency, i * 10.0);
+            Play(strings[i].Frequency, i * 10.0 + 0.6);
+            _engine.ToggleLock(i);
+        }
+        Assert.True(_engine.State.AllDone);
+    }
+
+    [Fact]
     public void Changing_tuning_clears_done_and_lock()
     {
         Play(110, 0.0);
