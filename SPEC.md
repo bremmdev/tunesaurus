@@ -53,6 +53,8 @@ Guiding principle: **simple UI, simple logic** — add complexity only when the 
 ## UI
 
 - Fixed **720 × 405** (16:9) window, not resizable, no maximize. Slate background extends into the title bar. Rounded elements (~8 px radius).
+- **Branding:** the title bar shows the rex next to a bold Rubik "Tunesaurus" wordmark (custom, since the built-in title text can't be restyled; the window title stays "Tunesaurus" for the taskbar), and a large rex at 5% opacity sits on the left of the window as a backdrop (behind all content, not clickable, hidden from screen readers).
+- **Typography:** Rubik (bundled in `Assets/Fonts`, SIL OFL 1.1) everywhere except icons: extra-bold for the big note and "RAWR!", bold for hints and string names, semibold for labels. Chosen from five prototyped fonts (branch `prototype/fonts`).
 
 ```
 ┌──────────────────────────────────────────────────────────┐
@@ -68,6 +70,7 @@ Guiding principle: **simple UI, simple logic** — add complexity only when the 
 ```
 
 - **⚙ flyout:** Microphone dropdown (defaults to the Windows default input device) and Theme: **System** (default) / Light / Dark.
+- **String thickness cue:** strings run thickest (left) to thinnest (right); each button shows a short line under the note drawn at the string's relative thickness (4 px → 1 px). Screen readers get the guitar numbering: the thickest string is "String 6", the thinnest "String 1".
 - **String button states:**
 
 | State | Look |

@@ -22,16 +22,15 @@ public static class DinoCelebration
         double stomp = t is > 0.5 and < 1.3 ? Math.Sin((t - 0.5) * 30) * 4 * (1.3 - t) : 0;
         double bubble = Math.Clamp((t - 0.45) / 0.25, 0, 1);
 
-        string art = Path.Combine(AppContext.BaseDirectory, "Assets", isDark ? "rex-dark.svg" : "rex-light.svg");
-        var dino = Image(art).Width(128).Height(128)
+        var dino = Image(RexArt(isDark)).Width(128).Height(128)
             .AccessibilityHidden() // decorative; the group is announced as "All strings in tune"
             .Translation((float)stomp, (float)(160 * (1 - rise)), 0)
             .VAlign(VerticalAlignment.Center);
 
         var speech = Border(
                 VStack(2,
-                    TextBlock("RAWR!").FontSize(28).Bold().Foreground(p.OnAccent),
-                    TextBlock("All strings in tune").FontSize(15).SemiBold().Foreground(p.OnAccent)))
+                    TextBlock("RAWR!").FontFamily(TunerApp.AppFont).FontSize(30).FontWeight(Microsoft.UI.Text.FontWeights.ExtraBold).Foreground(p.OnAccent),
+                    TextBlock("All strings in tune").FontFamily(TunerApp.AppFont).FontSize(15).Bold().Foreground(p.OnAccent)))
             .Background(p.Accent)
             .CornerRadius(16)
             .Padding(18, 12)
@@ -45,6 +44,10 @@ public static class DinoCelebration
             .VAlign(VerticalAlignment.Center)
             .AutomationName("All strings in tune");
     }
+
+    /// <summary>The rex artwork (no tile) in the colors for the current theme.</summary>
+    public static string RexArt(bool isDark) =>
+        Path.Combine(AppContext.BaseDirectory, "Assets", isDark ? "rex-dark.svg" : "rex-light.svg");
 
     /// <summary>
     /// Calls <paramref name="onFrame"/> with the elapsed seconds ~60 times a second (from a background

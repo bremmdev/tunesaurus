@@ -6,6 +6,13 @@ A small Windows guitar tuner. Pick a tuning, pluck a string, and see how far to 
 
 Built with C# / .NET 11 and [Microsoft.UI.Reactor](https://microsoft.github.io/microsoft-ui-reactor/latest/) (experimental, C#-only UI on top of WinUI 3).
 
+![Tunesaurus in dark mode, set to C Standard and waiting for a string to be plucked. The six string buttons run from the thickest string on the left to the thinnest on the right.](docs/screenshot-idle.png)
+
+<p>
+  <img src="docs/screenshot-reading.png" width="49%" alt="Light mode, E Standard: the A string reads 12 cents flat, so the needle sits left of center in amber with the hint Tune up. The low E already has a check mark.">
+  <img src="docs/screenshot-rawr.png" width="49%" alt="Light mode: every string has a check mark and the Tunesaurus rex says RAWR! All strings in tune.">
+</p>
+
 ## Features
 
 - **11 rock/metal tunings**: E, Eb, D, C#, C and B Standard; Drop D, C#, C, B and A.
@@ -63,6 +70,10 @@ The celebration lives in `DinoCelebration.cs`. The strum is `PluckSynth.RenderSt
 ## Settings
 
 Settings are stored in `%LocalAppData%\Tunesaurus\settings.json`. Delete the file to reset them.
+
+## Credits
+
+- [Rubik](https://github.com/googlefonts/rubik) font by The Rubik Project Authors, licensed under the SIL Open Font License 1.1 (`Tunesaurus/Assets/Fonts/Rubik-OFL.txt`).
 
 ## Docs
 
