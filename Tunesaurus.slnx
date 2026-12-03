@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Tunesaurus.Core/Tunesaurus.Core.csproj" />
+  <Project Path="Tunesaurus.Tests/Tunesaurus.Tests.csproj" />
+  <Project Path="Tunesaurus/Tunesaurus.csproj" />
+</Solution>
