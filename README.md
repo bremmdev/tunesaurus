@@ -60,7 +60,7 @@ dotnet publish Tunesaurus -c Release -r win-x64 --self-contained -p:WindowsAppSD
 
 1. `MicInput` captures the mic in shared mode and keeps a sliding window of the last 4096 samples (~85 ms). About 20 times a second it passes that window to `TunerEngine`.
 2. `TunerEngine` ignores anything below −60 dBFS (room hum, silence). It then runs YIN pitch detection over 45–1000 Hz, which covers Drop A's low A at 55 Hz.
-3. The pitch is compared with the closest string, or the locked one, in cents. The last 5 readings are median-smoothed so the needle doesn't jitter. When you stop playing, the reading holds for 1.5 s and then the view returns to idle.
+3. The last 5 detected pitches are median-smoothed so the needle doesn't jitter, then compared with the closest string, or the locked one, in cents. Pitches nowhere near any string (stray overtones, noise) are ignored. When you stop playing, the reading holds for 1.5 s and then the view returns to idle.
 4. The UI re-renders from the resulting immutable `TunerState`.
 
 The celebration lives in `DinoCelebration.cs`. The strum is `PluckSynth.RenderStrum`, and the trigger is `TunerState.AllDone`.

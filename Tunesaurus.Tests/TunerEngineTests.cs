@@ -7,6 +7,7 @@ public class TunerEngineTests
     private readonly TunerEngine _engine = new(Signals.SampleRate);
     private static readonly Tuning EStandard = Tuning.ByName("E Standard");
     private static readonly Tuning DropA = Tuning.ByName("Drop A");
+    private static readonly Tuning CStandard = Tuning.ByName("C Standard");
 
     private TunerState Play(double frequency, double now) => _engine.Process(Signals.Guitar(frequency), now);
     private TunerState Silence(double now) => _engine.Process(new float[4096], now);
@@ -47,6 +48,44 @@ public class TunerEngineTests
         for (int i = 0; i < 4; i++) Play(Signals.CentsOff(110, -10), i * 0.05);
         var state = Play(Signals.CentsOff(110, 30), 0.2); // one outlier
         Assert.InRange(state.Reading!.Cents, -11, -9);
+    }
+
+    [Fact]
+    public void Single_stray_detection_does_not_switch_string()
+    {
+        // An octave error on the low C reads as C3, closest to the Bb2/Eb3 strings.
+        _engine.SetTuning(CStandard);
+        for (int i = 0; i < 4; i++) Play(Signals.CentsOff(65.41, 2), i * 0.05);
+        var state = Play(130.81, 0.2);
+        Assert.Equal(0, state.Reading!.StringIndex);
+        Assert.InRange(state.Reading.Cents, 1, 3);
+    }
+
+    [Theory]
+    [InlineData(1)]  // one stray frame
+    [InlineData(6)]  // a run of them (more than the median window)
+    public void Pitch_far_outside_the_tuning_is_ignored(int frames)
+    {
+        // A low C rings roughly in tune, then the detector hears ~850 Hz: +2036¢ from the high C4 string.
+        _engine.SetTuning(CStandard);
+        for (int i = 0; i < 5; i++) Play(Signals.CentsOff(65.41, 2), i * 0.05);
+
+        TunerState state = null!;
+        for (int i = 0; i < frames; i++) state = _engine.Process(Signals.Sine(848, 0.01), 0.25 + i * 0.05);
+
+        Assert.Equal(0, state.Reading!.StringIndex); // the low C reading is still held
+        Assert.InRange(state.Reading.Cents, 1, 3);
+    }
+
+    [Fact]
+    public void Locked_string_accepts_a_string_tuned_far_away()
+    {
+        // Retuning E standard → Drop A: the locked A1 string still reads E2 (+700¢), so you can tune it down.
+        _engine.SetTuning(DropA);
+        _engine.ToggleLock(0);
+        var state = Play(82.41, 0);
+        Assert.Equal(0, state.Reading!.StringIndex);
+        Assert.InRange(state.Reading.Cents, 699, 701);
     }
 
     [Fact]

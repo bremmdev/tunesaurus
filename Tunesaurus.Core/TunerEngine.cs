@@ -19,7 +19,7 @@ public sealed record TunerState(
 }
 
 /// <summary>
-/// Turns audio buffers into tuner state: gate → YIN → pick string → smooth → hold → done ticks.
+/// Turns audio buffers into tuner state: gate → YIN → drop implausible → smooth → pick string → hold → done ticks.
 /// Thread-safe: <see cref="Process"/> runs on the audio thread, the rest on the UI thread.
 /// </summary>
 public sealed class TunerEngine
@@ -42,12 +42,21 @@ public sealed class TunerEngine
     public const int MinReadingsForDone = 3;
     public const int SmoothingCount = 5;
 
+    /// <summary>
+    /// Detections further than this from the nearest string are noise (a stray partial, hum, a voice) and are
+    /// dropped like silence. Inside the tuning's range the nearest string is never more than ~250¢ away.
+    /// </summary>
+    public const double MaxCentsOff = 600;
+
+    /// <summary>A locked string accepts up to just under an octave, e.g. to tune a low E down to Drop A (−700¢).</summary>
+    public const double MaxCentsOffLocked = 1100;
+
     /// <summary>RMS below this (−60 dBFS) is treated as silence; keeps room hum out while staying very sensitive.</summary>
     public const double GateRms = 0.001;
 
     private readonly object _sync = new();
     private readonly YinPitchDetector _detector;
-    private readonly List<double> _history = [];
+    private readonly List<double> _history = []; // recent frequencies, Hz
 
     private Tuning _tuning = Tuning.Default;
     private int? _locked;
@@ -100,7 +109,7 @@ public sealed class TunerEngine
         {
             _level = LevelFromRms(rms);
 
-            if (frequency is double f)
+            if (frequency is double f && IsPlausible(f))
                 Accept(f, now);
             else if (now - _lastPitchTime > HoldSeconds)
                 ResetReading();
@@ -112,18 +121,32 @@ public sealed class TunerEngine
         }
     }
 
-    private void Accept(double frequency, double now)
+    private bool IsPlausible(double frequency)
     {
         int index = _locked ?? ClosestString(_tuning, frequency);
-        double cents = Cents(frequency, _tuning.Strings[index].Frequency);
+        double limit = _locked is null ? MaxCentsOff : MaxCentsOffLocked;
+        return Math.Abs(Cents(frequency, _tuning.Strings[index].Frequency)) <= limit;
+    }
 
-        if (_reading is not null && _reading.StringIndex != index)
-            ResetReading();
-
-        _history.Add(cents);
+    /// <summary>
+    /// Smooths the raw frequencies first and picks the string from the median, so a single stray detection
+    /// (say an octave error) can neither switch strings nor show up on screen.
+    /// </summary>
+    private void Accept(double frequency, double now)
+    {
+        _history.Add(frequency);
         if (_history.Count > SmoothingCount) _history.RemoveAt(0);
 
-        _reading = new TunerReading(index, Median(_history));
+        double median = Median(_history);
+        int index = _locked ?? ClosestString(_tuning, median);
+
+        if (_reading is not null && _reading.StringIndex != index)
+        {
+            _inTuneSince = null;
+            _outOfTuneSince = null;
+        }
+
+        _reading = new TunerReading(index, Cents(median, _tuning.Strings[index].Frequency));
         _lastPitchTime = now;
     }
 

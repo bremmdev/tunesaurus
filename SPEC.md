@@ -55,7 +55,7 @@ Identical in both apps, since both run `Tunesaurus.Core`.
 - Sensitivity is automatic (no slider): very low level gate + YIN confidence threshold. A small input level bar shows the mic is hearing the user.
 - **String selection:** auto-detect the closest string in the selected tuning. Clicking a string **locks** it (readings are measured against that string); clicking again unlocks. Changing tuning clears the lock.
 - **Reference tone:** every click on a string also plays that string's target note as a synthesized pluck (~2 s, exact pitch, default output device). Clicking another string cuts it off. Detection pauses while it plays (+200 ms) so the tuner never hears — or ticks — its own reference note.
-- **Smoothing:** needle shows the median of the last 5 readings.
+- **Smoothing:** the median of the last 5 detected frequencies picks the string and drives the needle, so one stray detection (e.g. an octave error) can't switch strings. Detections more than 600¢ from the nearest string (1100¢ from a locked one, enough to tune E down to Drop A) are ignored like silence.
 - **Hold:** when the signal stops, the last reading is held for 1.5 s, then the view returns to idle.
 - **In tune:** within **±5 cents**.
 - **Done ticks:** a string gets a ✓ after staying in tune for ~0.5 s. Brief wobbles out of tune (≤ 0.3 s, e.g. a string sitting a few cents off that jitters across the ±5¢ edge) don't restart that timer. The timer keeps running while a held "In tune" reading is still shown after the note fades, as long as it rests on at least 3 detections. Ticks persist until the tuning is changed.
