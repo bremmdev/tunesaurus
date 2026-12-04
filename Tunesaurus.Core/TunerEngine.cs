@@ -27,6 +27,19 @@ public sealed class TunerEngine
     public const double InTuneCents = 5;
     public const double HoldSeconds = 1.5;
     public const double DoneSeconds = 0.5;
+
+    /// <summary>
+    /// Out-of-tune stretches up to this long don't restart the done timer. A string that sits a few cents off
+    /// jitters across the ±5¢ edge now and then; without this the ✓ could keep slipping away while the
+    /// display mostly says "In tune".
+    /// </summary>
+    public const double DoneGraceSeconds = 0.3;
+
+    /// <summary>
+    /// The done timer also runs while a held reading is shown (pitch faded, display still says "In tune"),
+    /// but only once the reading rests on this many detections, so a single stray one can't earn a ✓.
+    /// </summary>
+    public const int MinReadingsForDone = 3;
     public const int SmoothingCount = 5;
 
     /// <summary>RMS below this (−60 dBFS) is treated as silence; keeps room hum out while staying very sensitive.</summary>
@@ -43,6 +56,7 @@ public sealed class TunerEngine
     private double _level;
     private double _lastPitchTime = double.NegativeInfinity;
     private double? _inTuneSince;
+    private double? _outOfTuneSince;
 
     public TunerEngine(int sampleRate) => _detector = new YinPitchDetector(sampleRate);
 
@@ -91,6 +105,9 @@ public sealed class TunerEngine
             else if (now - _lastPitchTime > HoldSeconds)
                 ResetReading();
 
+            if (_reading is not null)
+                UpdateDone(_reading, now);
+
             return new(_tuning, _level, _reading, _locked, _done.ToArray());
         }
     }
@@ -108,11 +125,21 @@ public sealed class TunerEngine
 
         _reading = new TunerReading(index, Median(_history));
         _lastPitchTime = now;
+    }
 
-        if (!_reading.InTune)
-            _inTuneSince = null;
-        else if ((_inTuneSince ??= now) <= now - DoneSeconds)
-            _done[index] = true;
+    /// <summary>Runs for live and held readings alike, so the ✓ follows what the display shows.</summary>
+    private void UpdateDone(TunerReading reading, double now)
+    {
+        if (!reading.InTune)
+        {
+            if (now - (_outOfTuneSince ??= now) > DoneGraceSeconds)
+                _inTuneSince = null;
+            return;
+        }
+
+        _outOfTuneSince = null;
+        if ((_inTuneSince ??= now) <= now - DoneSeconds && _history.Count >= MinReadingsForDone)
+            _done[reading.StringIndex] = true;
     }
 
     private void ResetReading()
@@ -120,6 +147,7 @@ public sealed class TunerEngine
         _reading = null;
         _history.Clear();
         _inTuneSince = null;
+        _outOfTuneSince = null;
         _lastPitchTime = double.NegativeInfinity;
     }
 

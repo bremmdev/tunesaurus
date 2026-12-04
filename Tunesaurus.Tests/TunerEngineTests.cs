@@ -65,12 +65,52 @@ public class TunerEngineTests
         Assert.True(Play(110, 0.55).Done[1]);
     }
 
+    [Theory]
+    [InlineData(1)]  // sharp
+    [InlineData(-1)] // flat
+    public void Brief_wobble_out_of_tune_does_not_restart_done_timer(int sign)
+    {
+        // Hovering a few cents off: three slightly-out frames flip the median out of tune for ~0.15 s.
+        bool sawOutOfTune = false;
+        TunerState state = null!;
+        for (int i = 0; i <= 12; i++)
+        {
+            double cents = sign * (i is >= 4 and <= 6 ? 8 : 3);
+            state = Play(Signals.CentsOff(110, cents), i * 0.05);
+            sawOutOfTune |= !state.Reading!.InTune;
+        }
+        Assert.True(sawOutOfTune);
+        Assert.True(state.Done[1]);
+    }
+
+    [Fact]
+    public void Held_in_tune_reading_keeps_done_timer_running()
+    {
+        // From a screen recording: the pluck settles from +13¢ to −3¢, then the pitch fades out after ~0.1 s
+        // in tune. The display holds "In tune" for 1.5 s, so the ✓ must not depend on live pitch alone.
+        double[] cents = [13, 13, 12, 12, 7, 7, -3, -3, -3];
+        for (int i = 0; i < cents.Length; i++) Play(Signals.CentsOff(110, cents[i]), i * 0.05);
+
+        TunerState state = null!;
+        for (double t = 0.45; t <= 1.4; t += 0.05) state = Silence(t);
+
+        Assert.True(state.Reading!.InTune); // still held
+        Assert.True(state.Done[1]);
+    }
+
+    [Fact]
+    public void Single_stray_detection_does_not_earn_tick_while_held()
+    {
+        Play(110, 0.0);
+        Assert.False(Silence(1.4).Done[1]);
+    }
+
     [Fact]
     public void Leaving_tune_restarts_done_timer()
     {
         Play(110, 0.0);
-        for (int i = 1; i <= 5; i++) Play(Signals.CentsOff(110, 30), i * 0.05); // flush median
-        Assert.False(Play(110, 0.55).Done[1]);
+        for (int i = 1; i <= 10; i++) Play(Signals.CentsOff(110, 30), i * 0.05); // clearly out for 0.5 s
+        for (int i = 11; i <= 15; i++) Assert.False(Play(110, i * 0.05).Done[1]); // back in tune, timer restarted
     }
 
     [Fact]
@@ -82,6 +122,7 @@ public class TunerEngineTests
             Assert.False(_engine.State.AllDone);
             _engine.ToggleLock(i);
             Play(strings[i].Frequency, i * 10.0);
+            Play(strings[i].Frequency, i * 10.0 + 0.3);
             Play(strings[i].Frequency, i * 10.0 + 0.6);
             _engine.ToggleLock(i);
         }
